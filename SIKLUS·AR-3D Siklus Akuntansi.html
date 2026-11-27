@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SIKLUS·AR — Laboratorium 3D Siklus Akuntansi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F5F7; --surface:#FFFFFF; --surface2:#F8FAFC;
+  --ink:#0F2440; --muted:#5A6B82; --line:#E3E9EF;
+  --brand:#0E7490; --brand-dk:#0B5566; --brand-soft:#E3F3F7;
+  --gold:#B45309; --gold-soft:#FDF2E2;
+  --ok:#15803D; --ok-soft:#E7F6EC; --bad:#B42318; --bad-soft:#FDECEA;
+  --r:14px; --sh:0 6px 24px rgba(15,36,64,.10); --sh2:0 2px 8px rgba(15,36,64,.07);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  font-size:15px;line-height:1.5;overflow:hidden}
+button{font-family:inherit;font-size:inherit;cursor:pointer;border:0;background:none;color:inherit}
+select,input{font-family:inherit;font-size:14px}
+
+#app{height:100%;display:flex;flex-direction:column}
+
+/* ---------- header ---------- */
+#bar{height:56px;flex:0 0 56px;display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:var(--surface);border-bottom:1px solid var(--line);z-index:30}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--brand),#22A6B3);
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;letter-spacing:.3px;flex:0 0 auto}
+.bname{font-weight:800;font-size:15px;letter-spacing:-.2px;white-space:nowrap}
+.bsub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spacer{flex:1}
+.hbtn{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:600;
+  background:var(--surface2);border:1px solid var(--line);color:var(--ink);white-space:nowrap}
+.hbtn:hover{background:var(--brand-soft);border-color:#BFE3EB}
+.hbtn.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.hbtn svg{width:15px;height:15px}
+#clock{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:600}
+
+/* progress */
+#motif{flex:0 0 7px;height:7px;opacity:.55;
+  background-image:linear-gradient(135deg,var(--brand) 25%,transparent 25%),
+                   linear-gradient(225deg,var(--gold) 25%,transparent 25%);
+  background-size:14px 14px;background-color:#DCE6EC}
+#prog{position:absolute;left:0;right:0;top:63px;height:3px;background:#E6ECF1;z-index:29}
+#progf{height:100%;width:0;background:linear-gradient(90deg,var(--brand),#F59E0B);transition:width .5s cubic-bezier(.4,0,.2,1)}
+
+/* ---------- main ---------- */
+#main{flex:1;display:flex;min-height:0;position:relative}
+#stage{flex:1;position:relative;min-width:0;background:
+  radial-gradient(ellipse at 50% 15%, #FFFFFF 0%, #E9EFF4 55%, #DDE5EC 100%)}
+#scene3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#camwrap{position:absolute;inset:0;overflow:hidden;display:none;background:#111}
+#camwrap video,#camwrap img{width:100%;height:100%;object-fit:cover;display:block}
+body.ar #camwrap{display:block}
+body.ar #stage{background:#111}
+
+.tip{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;z-index:12;
+  background:rgba(15,36,64,.80);color:#fff;padding:6px 13px;border-radius:999px;font-size:11.5px;
+  font-weight:600;letter-spacing:.1px;pointer-events:none;transition:opacity .4s;backdrop-filter:blur(6px)}
+
+/* station rail */
+#rail{position:absolute;left:0;right:0;bottom:0;z-index:14;display:flex;gap:7px;padding:10px 12px;
+  overflow-x:auto;scrollbar-width:none;background:linear-gradient(to top,rgba(242,245,247,.97),rgba(242,245,247,0))}
+#rail::-webkit-scrollbar{display:none}
+.rchip{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:7px 12px 7px 7px;border-radius:999px;
+  background:var(--surface);border:1px solid var(--line);box-shadow:var(--sh2);font-size:12.5px;font-weight:600}
+.rchip i{width:21px;height:21px;border-radius:50%;background:#EDF2F6;color:var(--muted);display:grid;
+  place-items:center;font-size:11px;font-weight:800;font-style:normal}
+.rchip.seen i{background:var(--ok-soft);color:var(--ok)}
+.rchip.act{background:var(--brand);color:#fff;border-color:var(--brand)}
+.rchip.act i{background:rgba(255,255,255,.22);color:#fff}
+body.ar #rail{display:none}
+
+/* AR controls */
+#arbar{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:16;display:none;
+  gap:8px;align-items:center;background:rgba(255,255,255,.93);padding:9px 12px;border-radius:14px;
+  box-shadow:var(--sh);backdrop-filter:blur(8px);flex-wrap:wrap;justify-content:center;max-width:94vw}
+body.ar #arbar{display:flex}
+#arbar label{font-size:11.5px;font-weight:700;color:var(--muted)}
+#arbar input[type=range]{width:106px;accent-color:var(--brand)}
+.arbtn{padding:7px 12px;border-radius:9px;background:var(--brand);color:#fff;font-size:12.5px;font-weight:700}
+.arbtn.ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+
+/* ---------- side sheet ---------- */
+#sheet{flex:0 0 408px;background:var(--surface);border-left:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;z-index:20}
+#shead{padding:15px 18px 12px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.stag{display:inline-flex;align-items:center;gap:6px;background:var(--brand-soft);color:var(--brand-dk);
+  font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;letter-spacing:.3px;text-transform:uppercase}
+#stitle{font-size:19px;font-weight:800;letter-spacing:-.3px;margin:8px 0 3px}
+#ssub{font-size:12.5px;color:var(--muted)}
+#sbody{flex:1;overflow-y:auto;padding:16px 18px 26px;-webkit-overflow-scrolling:touch}
+#sfoot{flex:0 0 auto;padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:8px;background:var(--surface2)}
+.nav{flex:1;padding:9px;border-radius:10px;background:var(--surface);border:1px solid var(--line);
+  font-size:13px;font-weight:700;text-align:center}
+.nav.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
+.nav:disabled{opacity:.4}
+
+/* content bits */
+h4.sec{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--brand-dk);
+  margin:20px 0 9px;padding-bottom:6px;border-bottom:1px dashed var(--line)}
+h4.sec:first-child{margin-top:0}
+p.lead{margin:0 0 12px;font-size:14px;color:#33465F}
+.note{background:var(--gold-soft);border-left:3px solid var(--gold);padding:10px 12px;border-radius:0 9px 9px 0;
+  font-size:12.8px;margin:12px 0;color:#5A3A0B}
+.note b{color:#7A4A05}
+table.t{width:100%;border-collapse:collapse;font-size:12.3px;margin:10px 0}
+table.t th{background:var(--surface2);text-align:left;padding:7px 8px;font-weight:800;font-size:11px;
+  text-transform:uppercase;letter-spacing:.3px;color:var(--muted);border-bottom:1px solid var(--line)}
+table.t td{padding:6px 8px;border-bottom:1px solid #EEF2F6;vertical-align:top}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t tr.tot td{font-weight:800;border-top:2px solid var(--ink);border-bottom:2px double var(--ink);background:#FAFCFD}
+table.t td.in{padding-left:22px;color:var(--muted)}
+.bal{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;padding:8px 11px;border-radius:9px;margin:10px 0}
+.bal.ok{background:var(--ok-soft);color:var(--ok)} .bal.no{background:var(--bad-soft);color:var(--bad)}
+.calc{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.8px;background:#0F2440;color:#CFE9F2;
+  padding:9px 11px;border-radius:9px;margin:7px 0;white-space:pre-wrap;line-height:1.65}
+.calc b{color:#FBBF24;font-weight:700}
+.tacc{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:10px 0;background:var(--surface)}
+.tacc h6{margin:0;padding:7px 10px;background:var(--surface2);font-size:12px;font-weight:800;border-bottom:1px solid var(--line)}
+.tgrid{display:grid;grid-template-columns:1fr 1fr}
+.tgrid>div{padding:7px 9px;font-size:11.8px;font-variant-numeric:tabular-nums}
+.tgrid>div:first-child{border-right:1px solid var(--line)}
+.tgrid .lbl{font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px}
+.tacc .sal{padding:6px 10px;border-top:1px dashed var(--line);font-size:12px;font-weight:800;background:#FAFCFD}
+.cta{display:block;width:100%;margin:14px 0 4px;padding:12px;border-radius:11px;background:var(--brand);color:#fff;
+  font-weight:800;font-size:14px;text-align:center;box-shadow:0 3px 10px rgba(14,116,144,.25)}
+.cta.done{background:var(--ok-soft);color:var(--ok);box-shadow:none;border:1px solid #BFE7CC}
+.cta.gold{background:var(--gold);box-shadow:0 3px 10px rgba(180,83,9,.22)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.2px}
+.pill.d{background:var(--brand-soft);color:var(--brand-dk)} .pill.k{background:var(--gold-soft);color:var(--gold)}
+.svgwrap{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:10px;margin:10px 0}
+
+/* ---------- modal ---------- */
+#scrim{position:fixed;inset:0;background:rgba(15,36,64,.5);backdrop-filter:blur(3px);z-index:50;display:none}
+#scrim.on{display:block}
+#modal{position:fixed;z-index:51;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,94vw);
+  max-height:88vh;background:var(--surface);border-radius:18px;box-shadow:0 24px 70px rgba(15,36,64,.3);
+  display:none;flex-direction:column;overflow:hidden}
+#modal.on{display:flex}
+#mhead{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:12px;flex:0 0 auto}
+#mhead h3{margin:0;font-size:17px;font-weight:800;letter-spacing:-.2px}
+#mhead p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+#mclose{margin-left:auto;width:30px;height:30px;border-radius:9px;background:var(--surface2);display:grid;
+  place-items:center;font-size:17px;color:var(--muted);flex:0 0 auto}
+#mbody{padding:18px 20px;overflow-y:auto;flex:1}
+#mfoot{padding:12px 20px;border-top:1px solid var(--line);background:var(--surface2);display:flex;gap:9px;
+  align-items:center;flex:0 0 auto;flex-wrap:wrap}
+#mfoot .msg{font-size:12.5px;font-weight:700;flex:1;min-width:140px}
+.btn{padding:10px 16px;border-radius:10px;font-weight:700;font-size:13.5px;background:var(--surface);
+  border:1px solid var(--line)}
+.btn.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn.gold{background:var(--gold);color:#fff;border-color:var(--gold)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* activity widgets */
+.qcard{border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:12px;background:var(--surface2)}
+.qcard.ok{border-color:#BFE7CC;background:var(--ok-soft)}
+.qcard.no{border-color:#F3C8C3;background:var(--bad-soft)}
+.qh{font-size:12.8px;font-weight:700;margin-bottom:10px;display:flex;gap:8px}
+.qh span{flex:0 0 auto;width:20px;height:20px;border-radius:6px;background:var(--brand);color:#fff;
+  display:grid;place-items:center;font-size:11px;font-weight:800}
+.row2{display:grid;grid-template-columns:62px 1fr 108px;gap:7px;align-items:center;margin-bottom:7px}
+.row2 label{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.row2 select,.row2 input{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.row2 input{text-align:right;font-variant-numeric:tabular-nums}
+.fb{font-size:12px;font-weight:700;margin-top:8px;display:none}
+.qcard.ok .fb,.qcard.no .fb{display:block}
+.qcard.ok .fb{color:var(--ok)} .qcard.no .fb{color:var(--bad)}
+.hintbox{margin-top:8px;font-size:12.3px;background:#fff;border:1px dashed var(--gold);color:#5A3A0B;
+  padding:9px 11px;border-radius:9px;display:none}
+.hintbox.on{display:block}
+.minihint{margin-top:7px;font-size:11.5px;font-weight:800;color:var(--gold);text-decoration:underline}
+
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px;min-height:38px;padding:9px;
+  background:var(--surface2);border:1px dashed var(--line);border-radius:11px}
+.chip{padding:7px 11px;border-radius:9px;background:#fff;border:1px solid var(--line);font-size:12px;
+  font-weight:600;box-shadow:var(--sh2);transition:.15s}
+.chip.sel{background:var(--brand);color:#fff;border-color:var(--brand);transform:translateY(-2px)}
+.chip.used{opacity:.35;pointer-events:none;text-decoration:line-through}
+.drops{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(182px,1fr))}
+.drop{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
+.drop h6{margin:0;padding:7px 10px;background:var(--surface2);font-size:11.5px;font-weight:800;
+  border-bottom:1px solid var(--line)}
+.dcells{display:grid;grid-template-columns:1fr 1fr}
+.dcell{min-height:62px;padding:7px;font-size:11px;border-right:1px solid var(--line)}
+.dcell:last-child{border-right:0}
+.dcell.hot{background:var(--brand-soft);outline:2px dashed var(--brand);outline-offset:-3px}
+.dcell .dl{font-size:9.5px;font-weight:800;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+.item{background:var(--brand-soft);border-radius:6px;padding:3px 6px;margin-bottom:3px;font-size:10.5px;font-weight:600;
+  font-variant-numeric:tabular-nums}
+.item.bad{background:var(--bad-soft);color:var(--bad)}
+.item.good{background:var(--ok-soft);color:var(--ok)}
+.bucket{min-height:74px}
+.bucket .dcell{border:0}
+
+/* genai */
+.gfield{margin-bottom:12px}
+.gfield label{display:block;font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.3px;margin-bottom:5px}
+.gfield input,.gfield select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.gexp{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}
+.gexp button{padding:5px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);
+  font-size:11.5px;font-weight:600;color:var(--muted)}
+.steps{margin:14px 0 0;padding:0;list-style:none;font-size:12.5px}
+.steps li{display:flex;gap:9px;padding:7px 0;color:var(--muted);align-items:flex-start}
+.steps li b{font-weight:600}
+.steps li .dot{flex:0 0 auto;width:17px;height:17px;border-radius:50%;background:#E6ECF1;display:grid;
+  place-items:center;font-size:10px;margin-top:1px}
+.steps li.run{color:var(--ink)} .steps li.run .dot{background:var(--brand);color:#fff;animation:pulse 1.1s infinite}
+.steps li.fin{color:var(--ok)} .steps li.fin .dot{background:var(--ok-soft);color:var(--ok)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.vprops{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.vprop{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--surface2);
+  border:1px solid var(--line);font-size:11.5px;font-weight:600}
+.sw{width:13px;height:13px;border-radius:4px;border:1px solid rgba(0,0,0,.12)}
+
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.sbox{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:11px}
+.sbox .k{font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.sbox .v{font-size:17px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,120%);z-index:80;background:var(--ink);
+  color:#fff;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:var(--sh);
+  transition:transform .35s cubic-bezier(.3,1.4,.5,1);max-width:90vw;text-align:center}
+#toast.on{transform:translate(-50%,0)}
+
+#boot{position:fixed;inset:0;z-index:90;background:var(--bg);display:grid;place-items:center;transition:opacity .5s}
+#boot .in{text-align:center}
+#boot .ring{width:46px;height:46px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;
+  margin:0 auto 14px;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#boot p{font-size:13px;color:var(--muted);font-weight:600}
+
+@media(max-width:940px){
+  #main{flex-direction:column}
+  #sheet{flex:0 0 auto;position:absolute;left:0;right:0;bottom:0;top:auto;height:62vh;border-left:0;
+    border-top:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -8px 34px rgba(15,36,64,.14);
+    transform:translateY(calc(100% - 64px));transition:transform .36s cubic-bezier(.4,0,.2,1)}
+  #sheet.open{transform:translateY(0)}
+  #shead{cursor:pointer;position:relative;padding-top:18px}
+  #shead:before{content:'';position:absolute;top:7px;left:50%;transform:translateX(-50%);width:38px;height:4px;
+    border-radius:99px;background:var(--line)}
+  #rail{bottom:66px}
+  .tip{bottom:150px}
+  #arbar{bottom:14px}
+  body.ar #sheet{transform:translateY(calc(100% - 64px))}
+  .bname{font-size:14px} .bsub{display:none}
+  .sum{grid-template-columns:1fr}
+}
+@media(max-width:420px){ .hbtn span{display:none} .hbtn{padding:7px 9px} }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="bar">
+    <div class="brand">
+      <div class="logo">AR</div>
+      <div style="min-width:0">
+        <div class="bname">SIKLUS·AR</div>
+        <div class="bsub">Laboratorium 3D &amp; AR Siklus Akuntansi · Pengantar Akuntansi 1</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <span id="clock">00:00</span>
+    <button class="hbtn" id="btnGen" title="Buat kasus & dunia 3D dengan GenAI">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm6.5 11l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6zM5 15l.7 2 2 .7-2 .7L5 20.4l-.7-2-2-.7 2-.7L5 15z"/></svg>
+      <span>GenAI</span></button>
+    <button class="hbtn" id="btnAR" title="Tampilkan di ruang nyata">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8V5a2 2 0 012-2h3M21 8V5a2 2 0 00-2-2h-3M3 16v3a2 2 0 002 2h3M21 16v3a2 2 0 01-2 2h-3"/><path d="M12 8.5l3.5 2v3L12 15.5 8.5 13.5v-3L12 8.5z"/></svg>
+      <span>Mode AR</span></button>
+    <button class="hbtn" id="btnAudio" title="Narasi suara">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4z"/></svg>
+      <span>Narasi</span></button>
+  </header>
+  <div id="motif" title="Motif corak insang — tenun khas Melayu Pontianak"></div>
+  <div id="prog"><div id="progf"></div></div>
+
+  <div id="main">
+    <div id="stage">
+      <div id="camwrap"><video id="camvid" playsinline muted autoplay hidden></video><img id="camimg" hidden></div>
+      <canvas id="scene3d"></canvas>
+      <div class="tip" id="tip">Seret untuk memutar · cubit/scroll untuk zoom · ketuk stasiun</div>
+      <div id="rail"></div>
+      <div id="arbar">
+        <label>Skala</label><input type="range" id="arScale" min="20" max="140" value="62">
+        <label>Putar</label><input type="range" id="arRot" min="0" max="360" value="20">
+        <button class="arbtn ghost" id="arSnap">Ganti Foto</button>
+        <button class="arbtn" id="arExit">Selesai</button>
+      </div>
+      <input type="file" id="arFile" accept="image/*" capture="environment" hidden>
+    </div>
+
+    <aside id="sheet">
+      <div id="shead">
+        <span class="stag" id="stag">Stasiun 1 dari 8</span>
+        <h2 id="stitle">Memuat…</h2>
+        <div id="ssub"></div>
+      </div>
+      <div id="sbody"></div>
+      <div id="sfoot">
+        <button class="nav" id="navPrev">‹ Sebelumnya</button>
+        <button class="nav pri" id="navNext">Berikutnya ›</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="scrim"></div>
+<div id="modal">
+  <div id="mhead"><div><h3 id="mtitle"></h3><p id="msub"></p></div><button id="mclose">✕</button></div>
+  <div id="mbody"></div>
+  <div id="mfoot"></div>
+</div>
+<div id="toast"></div>
+<div id="boot"><div class="in"><div class="ring"></div><p>Menyiapkan ruang 3D…</p></div></div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* =========================================================================
+   1. DATA KASUS  — GenAI hanya memasok kasus; seluruh hitungan akuntansi
+      (buku besar, neraca saldo, laporan) dihitung ulang oleh aplikasi.
+   ========================================================================= */
+const KASUS_AWAL = {
+  usaha:"Wisata Susur Kapuas", bidang:"Jasa wisata perahu Sungai Kapuas", kota:"Pontianak",
+  pemilik:"Rahman", periode:"Januari 2026",
+  palet:["#0E7490","#D97706","#15803D"],
+  props:[{bentuk:"perahu",warna:"#B45309",label:"Perahu motor"},{bentuk:"pelampung",warna:"#D97706",label:"Pelampung"},
+         {bentuk:"botol",warna:"#0E7490",label:"Air minum"},{bentuk:"layar",warna:"#15803D",label:"Tiket digital"}],
+  akun:[
+    {nama:"Kas",jenis:"aset"},{nama:"Piutang Usaha",jenis:"aset"},{nama:"Perlengkapan",jenis:"aset"},
+    {nama:"Sewa Dibayar di Muka",jenis:"aset"},{nama:"Perahu Motor",jenis:"aset"},
+    {nama:"Akumulasi Penyusutan Perahu Motor",jenis:"kontraAset"},
+    {nama:"Utang Usaha",jenis:"liabilitas"},{nama:"Utang Gaji",jenis:"liabilitas"},
+    {nama:"Modal Rahman",jenis:"ekuitas"},{nama:"Prive Rahman",jenis:"prive"},
+    {nama:"Pendapatan Jasa Wisata",jenis:"pendapatan"},{nama:"Beban Gaji",jenis:"beban"},
+    {nama:"Beban Sewa",jenis:"beban"},{nama:"Beban Perlengkapan",jenis:"beban"},
+    {nama:"Beban Penyusutan Perahu Motor",jenis:"beban"}],
+  transaksi:[
+    {tgl:"1 Jan",uraian:"Pak Rahman menyetor uang tunai sebagai modal awal usaha wisata susur sungai.",d:"Kas",k:"Modal Rahman",jumlah:50000000},
+    {tgl:"2 Jan",uraian:"Membeli satu perahu motor bermesin tempel secara tunai.",d:"Perahu Motor",k:"Kas",jumlah:18000000},
+    {tgl:"3 Jan",uraian:"Membayar sewa tambatan di Dermaga Senghie untuk 12 bulan ke depan.",d:"Sewa Dibayar di Muka",k:"Kas",jumlah:12000000},
+    {tgl:"5 Jan",uraian:"Membeli perlengkapan (pelampung, bahan bakar, air minum) secara kredit.",d:"Perlengkapan",k:"Utang Usaha",jumlah:6000000},
+    {tgl:"12 Jan",uraian:"Menerima kas dari wisatawan paket susur sungai sore hari.",d:"Kas",k:"Pendapatan Jasa Wisata",jumlah:9500000},
+    {tgl:"20 Jan",uraian:"Melayani studi wisata sebuah SMA, pembayaran disepakati bulan depan.",d:"Piutang Usaha",k:"Pendapatan Jasa Wisata",jumlah:7000000},
+    {tgl:"25 Jan",uraian:"Membayar upah nakhoda dan pemandu untuk periode berjalan.",d:"Beban Gaji",k:"Kas",jumlah:4200000},
+    {tgl:"28 Jan",uraian:"Pemilik mengambil kas untuk keperluan pribadi.",d:"Prive Rahman",k:"Kas",jumlah:2000000}],
+  penyesuaian:[
+    {tgl:"31 Jan",uraian:"Sewa tambatan dermaga yang telah terpakai 1 bulan.",d:"Beban Sewa",k:"Sewa Dibayar di Muka",jumlah:1000000,
+     hitung:"Sewa dibayar di muka  = Rp12.000.000 untuk 12 bulan\nTarif per bulan       = 12.000.000 ÷ 12 = Rp1.000.000\nTerpakai (1 bulan)    = 1.000.000 × 1 = Rp1.000.000"},
+    {tgl:"31 Jan",uraian:"Perlengkapan yang tersisa di gudang Rp3.800.000.",d:"Beban Perlengkapan",k:"Perlengkapan",jumlah:2200000,
+     hitung:"Perlengkapan dibeli   = Rp6.000.000\nSisa fisik (31 Jan)   = Rp3.800.000\nTerpakai              = 6.000.000 − 3.800.000 = Rp2.200.000"},
+    {tgl:"31 Jan",uraian:"Penyusutan perahu motor, garis lurus, umur 5 tahun tanpa nilai residu.",d:"Beban Penyusutan Perahu Motor",k:"Akumulasi Penyusutan Perahu Motor",jumlah:300000,
+     hitung:"Harga perolehan       = Rp18.000.000\nNilai residu          = Rp0\nUmur manfaat          = 5 tahun = 60 bulan\nPenyusutan per bulan  = (18.000.000 − 0) ÷ 60 = Rp300.000"},
+    {tgl:"31 Jan",uraian:"Upah nakhoda 4 hari terakhir yang belum dibayar.",d:"Beban Gaji",k:"Utang Gaji",jumlah:800000,
+     hitung:"Upah harian nakhoda   = Rp200.000\nHari belum dibayar    = 4 hari\nUpah terutang         = 200.000 × 4 = Rp800.000"}]
+};
+let K = JSON.parse(JSON.stringify(KASUS_AWAL));
+
+/* ---------- mesin hitung akuntansi ---------- */
+const NORMAL = {aset:'D',kontraAset:'K',liabilitas:'K',ekuitas:'K',prive:'D',pendapatan:'K',beban:'D'};
+const rp = n => 'Rp' + new Intl.NumberFormat('id-ID').format(Math.round(n||0));
+const num = n => new Intl.NumberFormat('id-ID').format(Math.round(n||0));
+const jenisOf = a => (K.akun.find(x=>x.nama===a)||{}).jenis || 'aset';
+
+function saldo(sampaiPenyesuaian){
+  const s={}; K.akun.forEach(a=>s[a.nama]={d:0,k:0});
+  const semua = sampaiPenyesuaian ? K.transaksi.concat(K.penyesuaian) : K.transaksi;
+  semua.forEach(t=>{ if(s[t.d]) s[t.d].d+=t.jumlah; if(s[t.k]) s[t.k].k+=t.jumlah; });
+  const out={};
+  K.akun.forEach(a=>{ const v=s[a.nama]; const net = NORMAL[a.jenis]==='D' ? v.d-v.k : v.k-v.d;
+    out[a.nama]={normal:NORMAL[a.jenis],nilai:net,d:v.d,k:v.k,jenis:a.jenis}; });
+  return out;
+}
+function laporan(){
+  const s = saldo(true);
+  const pend = K.akun.filter(a=>a.jenis==='pendapatan').map(a=>({nama:a.nama,n:s[a.nama].nilai})).filter(x=>x.n!==0);
+  const beb  = K.akun.filter(a=>a.jenis==='beban').map(a=>({nama:a.nama,n:s[a.nama].nilai})).filter(x=>x.n!==0);
+  const tp = pend.reduce((a,b)=>a+b.n,0), tb = beb.reduce((a,b)=>a+b.n,0);
+  const laba = tp - tb;
+  const ekAkun = K.akun.find(a=>a.jenis==='ekuitas'), prAkun = K.akun.find(a=>a.jenis==='prive');
+  const modalAwal = ekAkun ? s[ekAkun.nama].nilai : 0;
+  const prive = prAkun ? s[prAkun.nama].nilai : 0;
+  const modalAkhir = modalAwal + laba - prive;
+  const aset = K.akun.filter(a=>a.jenis==='aset').map(a=>({nama:a.nama,n:s[a.nama].nilai})).filter(x=>x.n!==0);
+  const kontra = K.akun.filter(a=>a.jenis==='kontraAset').map(a=>({nama:a.nama,n:s[a.nama].nilai})).filter(x=>x.n!==0);
+  const liab = K.akun.filter(a=>a.jenis==='liabilitas').map(a=>({nama:a.nama,n:s[a.nama].nilai})).filter(x=>x.n!==0);
+  const tAset = aset.reduce((a,b)=>a+b.n,0) - kontra.reduce((a,b)=>a+b.n,0);
+  const tLiab = liab.reduce((a,b)=>a+b.n,0);
+  return {s,pend,beb,tp,tb,laba,modalAwal,prive,modalAkhir,aset,kontra,liab,tAset,tLiab,
+          tLE:tLiab+modalAkhir,seimbang:Math.abs(tAset-(tLiab+modalAkhir))<1,ekNama:ekAkun?ekAkun.nama:'Modal',prNama:prAkun?prAkun.nama:'Prive'};
+}
+
+/* =========================================================================
+   2. SCENE 3D
+   ========================================================================= */
+const STASIUN = [
+  {id:0,kode:'bukti',      nama:'Bukti Transaksi',        pendek:'Bukti'},
+  {id:1,kode:'jurnal',     nama:'Jurnal Umum',            pendek:'Jurnal'},
+  {id:2,kode:'besar',      nama:'Buku Besar',             pendek:'B. Besar'},
+  {id:3,kode:'neraca',     nama:'Neraca Saldo',           pendek:'N. Saldo'},
+  {id:4,kode:'penyesuaian',nama:'Jurnal Penyesuaian',     pendek:'Penyesuaian'},
+  {id:5,kode:'nsd',        nama:'Neraca Saldo Disesuaikan',pendek:'NSD'},
+  {id:6,kode:'laporan',    nama:'Laporan Keuangan',       pendek:'Laporan'},
+  {id:7,kode:'penutup',    nama:'Jurnal Penutup',         pendek:'Penutup'}
+];
+
+let renderer,scene,camera,controls,raycaster,pointer,root,ground,groundMatSolid,groundMatShadow;
+let stationGroups=[], stationsRoot, propGroup, centerGroup, hovered=null, arOn=false;
+const R = 6.4;
+
+function label(text,sub){
+  const c=document.createElement('canvas'); c.width=512; c.height=128;
+  const x=c.getContext('2d');
+  x.fillStyle='rgba(255,255,255,0.94)'; roundRect(x,6,6,500,116,26); x.fill();
+  x.strokeStyle='rgba(14,116,144,0.30)'; x.lineWidth=3; roundRect(x,6,6,500,116,26); x.stroke();
+  x.fillStyle='#0E7490'; x.font='800 34px "Plus Jakarta Sans",sans-serif'; x.textAlign='center';
+  x.fillText(sub,256,52);
+  x.fillStyle='#0F2440'; x.font='700 40px "Plus Jakarta Sans",sans-serif';
+  x.fillText(text,256,98);
+  const t=new THREE.CanvasTexture(c); t.anisotropy=4;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));
+  s.scale.set(3.0,0.75,1); s.renderOrder=5; return s;
+}
+function roundRect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+const mat = (c,rough=.55,metal=.05)=>new THREE.MeshStandardMaterial({color:new THREE.Color(c),roughness:rough,metalness:metal});
+function box(w,h,d,c,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m||mat(c));o.castShadow=true;o.receiveShadow=true;return o;}
+function cyl(rt,rb,h,c,seg=20,m){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m||mat(c));o.castShadow=true;o.receiveShadow=true;return o;}
+function tor(r,t,c,seg=24,arc=Math.PI*2){const o=new THREE.Mesh(new THREE.TorusGeometry(r,t,10,seg,arc),mat(c,.4,.15));o.castShadow=true;return o;}
+function sph(r,c){const o=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),mat(c));o.castShadow=true;return o;}
+function con(r,h,c){const o=new THREE.Mesh(new THREE.ConeGeometry(r,h,18),mat(c));o.castShadow=true;return o;}
+
+/* Motif corak insang (tenun khas Melayu Pontianak) sebagai tekstur lantai ruang 3D */
+function texMotif(){
+  const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');
+  x.fillStyle='#EDF2F5'; x.fillRect(0,0,256,256);
+  const tri=(cx,cy,s,col,up)=>{x.fillStyle=col;x.beginPath();
+    if(up){x.moveTo(cx,cy-s);x.lineTo(cx+s,cy+s);x.lineTo(cx-s,cy+s);}
+    else{x.moveTo(cx,cy+s);x.lineTo(cx+s,cy-s);x.lineTo(cx-s,cy-s);}
+    x.closePath();x.fill();};
+  for(let r=0;r<4;r++)for(let i=0;i<4;i++){
+    const cx=32+i*64, cy=32+r*64, up=(r+i)%2===0;
+    tri(cx,cy,27,'#DEE7ED',up); tri(cx,cy,17,'#CBD9E2',up); tri(cx,cy,8,'#DEE7ED',up);
+  }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(7,7);
+  t.anisotropy=4; return t;
+}
+/* Tugu Khatulistiwa — penanda kota Pontianak, diletakkan sebagai poros siklus */
+function tuguKhatulistiwa(){
+  const g=new THREE.Group(); const kayu='#4A3523', gelap='#2C1E12';
+  [[-.42,-.34,1.25],[.42,-.34,1.25],[-.42,.34,1.72],[.42,.34,1.72]].forEach(([x,z,h])=>{
+    const p=cyl(.065,.085,h,kayu,12); p.position.set(x,h/2,z); g.add(p);
+    const kp=cyl(.075,.075,.06,gelap,12); kp.position.set(x,h,z); g.add(kp);
+  });
+  const ax=cyl(.04,.04,2.5,gelap,10); ax.rotation.z=Math.PI/2; ax.position.y=1.86; g.add(ax);
+  [-1,1].forEach(s=>{const hd=con(.12,.3,gelap); hd.rotation.z=-s*Math.PI/2;
+    hd.position.set(s*1.38,1.86,0); g.add(hd);});
+  [-.3,.3].forEach(x=>{const r=tor(.5,.045,gelap,30); r.position.set(x,1.86,0);
+    r.rotation.y=Math.PI/2; g.add(r);});
+  const pl=cyl(.95,1.05,.12,'#E7EDF1',28); pl.position.y=.06; g.add(pl);
+  return g;
+}
+function modelStasiun(kode,c1,c2){
+  const g=new THREE.Group();
+  if(kode==='bukti'){
+    for(let i=0;i<5;i++){const p=box(1.0,.045,1.3,'#FFFFFF');p.position.set(Math.sin(i*1.9)*.07,.1+i*.065,Math.cos(i*2.3)*.07);
+      p.rotation.y=(i-2)*.09;g.add(p);
+      const ln=box(.72,.012,.03,i%2?c2:'#9CA3AF');ln.position.set(p.position.x,p.position.y+.03,p.position.z-.22);ln.rotation.y=p.rotation.y;g.add(ln);}
+    const reg=box(.62,.42,.5,c1);reg.position.set(.82,.28,-.18);g.add(reg);
+    const scr=box(.44,.2,.03,'#0F2440');scr.position.set(.82,.4,.1);g.add(scr);
+  } else if(kode==='jurnal'){
+    const spine=box(.14,.1,1.3,c1);spine.position.y=.1;g.add(spine);
+    [-1,1].forEach(s=>{const pg=box(1.0,.07,1.3,'#FFFFFF');pg.position.set(s*.54,.21,0);pg.rotation.z=-s*.13;g.add(pg);
+      for(let i=0;i<4;i++){const l=box(.74,.012,.035,i%2?c1:'#CBD5E1');
+        l.position.set(s*.54 - s*.02*i,.27+.012*i,-.4+i*.27);l.rotation.z=-s*.13;g.add(l);}});
+    const pen=cyl(.035,.035,.9,c2);pen.position.set(.5,.55,.42);pen.rotation.set(.5,0,-.65);g.add(pen);
+  } else if(kode==='besar'){
+    [-.62,0,.62].forEach((x,i)=>{const v=box(.07,.72,.07,c1);v.position.set(x,.46,0);g.add(v);
+      const h=box(.52,.07,.07,c1);h.position.set(x,.8,0);g.add(h);
+      const pl=box(.5,.04,.62,'#FFFFFF');pl.position.set(x,.1+i*.02,0);g.add(pl);
+      const chip=box(.18,.05,.12,c2);chip.position.set(x-.14,.86,0);chip.rotation.x=.2;g.add(chip);});
+  } else if(kode==='neraca'||kode==='nsd'){
+    const base=cyl(.3,.4,.16,c1);base.position.y=.08;g.add(base);
+    const post=cyl(.07,.07,1.0,c1);post.position.y=.6;g.add(post);
+    const tilt=kode==='nsd'?0:.07;
+    const beam=box(1.9,.08,.1,c2);beam.position.y=1.12;beam.rotation.z=tilt;g.add(beam);
+    [-1,1].forEach(s=>{const rod=cyl(.015,.015,.3,'#94A3B8');
+      rod.position.set(s*.9,1.12-.15+ s*tilt*-.9,0);rod.rotation.z=tilt;g.add(rod);
+      const pan=cyl(.3,.24,.07,'#E2E8F0');pan.position.set(s*.9,1.12-.3+s*tilt*-.9,0);g.add(pan);
+      const coin=cyl(.14,.14,.05,s<0?c1:c2);coin.position.set(s*.9,1.12-.22+s*tilt*-.9,0);g.add(coin);});
+    if(kode==='nsd'){const a=box(.3,.07,.07,'#15803D');a.position.set(.1,1.5,0);a.rotation.z=-.9;g.add(a);
+      const b=box(.56,.07,.07,'#15803D');b.position.set(.38,1.6,0);b.rotation.z=.75;g.add(b);}
+  } else if(kode==='penyesuaian'){
+    const gear=tor(.56,.12,c1,26);gear.position.y=.72;g.add(gear);
+    for(let i=0;i<8;i++){const t=box(.16,.16,.16,c1);const a=i/8*Math.PI*2;
+      t.position.set(Math.cos(a)*.62,.72,Math.sin(a)*.62);t.rotation.y=a;g.add(t);}
+    const hub=cyl(.14,.14,.14,c2);hub.rotation.x=Math.PI/2;hub.position.y=.72;g.add(hub);
+    const h1=box(.36,.05,.05,c2);h1.position.set(.14,.86,.05);h1.rotation.z=.9;g.add(h1);
+    const h2=box(.5,.05,.05,'#0F2440');h2.position.set(.2,.72,.05);g.add(h2);
+    const st=cyl(.1,.14,.6,'#94A3B8');st.position.y=.3;g.add(st);
+  } else if(kode==='laporan'){
+    [[-.62,.9],[0,1.25],[.62,1.05]].forEach(([x,h],i)=>{
+      const p=box(.52,h,.07,'#FFFFFF');p.position.set(x,h/2+.06,0);g.add(p);
+      const hd=box(.52,.12,.075,i===1?c2:c1);hd.position.set(x,h-.01,.004);g.add(hd);
+      for(let j=0;j<3;j++){const l=box(.34,.035,.08,'#CBD5E1');l.position.set(x,h-.3-j*.2,.005);g.add(l);}});
+    [[-.3,.3],[0,.52],[.3,.4]].forEach(([x,h])=>{const b=cyl(.09,.09,h,c2,12);b.position.set(x,h/2+.06,.42);g.add(b);});
+  } else if(kode==='penutup'){
+    const arch=tor(.62,.1,c1,24,Math.PI);arch.position.y=.66;g.add(arch);
+    [-1,1].forEach(s=>{const p=box(.12,.7,.12,c1);p.position.set(s*.62,.33,0);g.add(p);});
+    const body=box(.52,.42,.26,c2);body.position.y=.52;g.add(body);
+    const sh=tor(.17,.06,'#94A3B8',18,Math.PI);sh.position.y=.78;g.add(sh);
+    const kh=cyl(.06,.06,.1,'#0F2440',10);kh.rotation.x=Math.PI/2;kh.position.set(0,.52,.15);g.add(kh);
+  }
+  return g;
+}
+function propModel(bentuk,warna){
+  const g=new THREE.Group(); const c=warna||'#64748B';
+  switch(bentuk){
+    case 'perahu':{const h=box(1.0,.24,.36,c);h.position.y=.17;g.add(h);
+      const bow=con(.18,.36,c);bow.rotation.z=-Math.PI/2;bow.position.set(.62,.17,0);g.add(bow);
+      const dk=box(.56,.05,.3,'#D9C49A');dk.position.y=.31;g.add(dk);
+      const at=box(.34,.06,.26,'#0E7490');at.position.y=.52;g.add(at);
+      [-.2,.2].forEach(z=>{const p=cyl(.025,.025,.32,'#94A3B8',8);p.position.set(0,.4,z);g.add(p);});
+      const mo=box(.18,.22,.16,'#1F2937');mo.position.set(-.56,.28,0);g.add(mo);break;}
+    case 'pelampung':{const t=tor(.26,.1,c,20);t.rotation.x=Math.PI/2;t.position.y=.12;g.add(t);
+      for(let i=0;i<4;i++){const s=box(.12,.12,.23,'#FFFFFF');const a=i/4*Math.PI*2+.39;
+        s.position.set(Math.cos(a)*.26,.12,Math.sin(a)*.26);s.rotation.y=-a;g.add(s);}break;}
+    case 'kardus':{const b=box(.6,.5,.6,c);b.position.y=.25;g.add(b);
+      const t=box(.62,.05,.2,'#D6BA8A');t.position.y=.52;g.add(t);break;}
+    case 'botol':{const b=cyl(.13,.17,.5,c);b.position.y=.25;g.add(b);
+      const n=cyl(.06,.08,.2,c);n.position.y=.58;g.add(n);const cp=cyl(.07,.07,.08,'#1F2937');cp.position.y=.71;g.add(cp);break;}
+    case 'cangkir':{const b=cyl(.19,.14,.34,c);b.position.y=.17;g.add(b);
+      const h=tor(.1,.025,c,12);h.position.set(.23,.19,0);g.add(h);
+      const l=cyl(.2,.2,.03,'#FFFFFF');l.position.y=.35;g.add(l);break;}
+    case 'roda':{const w=tor(.3,.12,c,22);w.rotation.x=Math.PI/2;w.position.y=.32;g.add(w);
+      const r=cyl(.1,.1,.1,'#9CA3AF');r.rotation.x=Math.PI/2;r.position.y=.32;g.add(r);break;}
+    case 'buku':{for(let i=0;i<3;i++){const b=box(.5,.1,.38,i===1?'#FFFFFF':c);b.position.y=.06+i*.11;b.rotation.y=i*.12;g.add(b);}break;}
+    case 'tas':{const b=box(.44,.4,.22,c);b.position.y=.2;g.add(b);
+      const h=tor(.14,.03,c,14,Math.PI);h.position.y=.42;g.add(h);break;}
+    case 'layar':{const s=box(.54,.36,.04,'#0F2440');s.position.y=.42;s.rotation.x=-.16;g.add(s);
+      const f=box(.5,.32,.01,c);f.position.set(0,.42,.03);f.rotation.x=-.16;g.add(f);
+      const st=cyl(.05,.09,.3,'#94A3B8');st.position.y=.15;g.add(st);break;}
+    case 'tanaman':{const p=cyl(.17,.13,.26,'#B45309');p.position.y=.13;g.add(p);
+      [0,1,2].forEach(i=>{const l=sph(.17,c);l.position.set(Math.cos(i*2.1)*.1,.38+i*.1,Math.sin(i*2.1)*.1);
+        l.scale.set(1,.7,1);g.add(l);});break;}
+    case 'karung':{const b=cyl(.24,.3,.52,c);b.position.y=.26;g.add(b);
+      const t=box(.24,.08,.1,c);t.position.y=.54;t.rotation.z=.3;g.add(t);break;}
+    case 'kerucut':{const b=con(.28,.6,c);b.position.y=.3;g.add(b);break;}
+    case 'bola':{const b=sph(.28,c);b.position.y=.28;g.add(b);break;}
+    default:{const b=cyl(.22,.22,.5,c);b.position.y=.25;g.add(b);}
+  }
+  return g;
+}
+
+function buildScene(){
+  const cv=document.getElementById('scene3d');
+  renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(44,1,.1,200); camera.position.set(0,9.5,14.5);
+  controls=new OrbitControls(camera,cv);
+  controls.enableDamping=true; controls.dampingFactor=.07; controls.target.set(0,1.1,0);
+  controls.maxPolarAngle=1.46; controls.minDistance=5.5; controls.maxDistance=30; controls.enablePan=false;
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0xc9d6e0,1.05));
+  const dl=new THREE.DirectionalLight(0xffffff,1.25); dl.position.set(7,13,6); dl.castShadow=true;
+  dl.shadow.mapSize.set(2048,2048); dl.shadow.camera.left=-14; dl.shadow.camera.right=14;
+  dl.shadow.camera.top=14; dl.shadow.camera.bottom=-14; dl.shadow.bias=-.0008; scene.add(dl);
+  const fl=new THREE.DirectionalLight(0xbfe3ea,.42); fl.position.set(-8,5,-7); scene.add(fl);
+
+  root=new THREE.Group(); scene.add(root);
+  groundMatSolid=new THREE.MeshStandardMaterial({map:texMotif(),roughness:.95});
+  groundMatShadow=new THREE.ShadowMaterial({opacity:.22});
+  ground=new THREE.Mesh(new THREE.CircleGeometry(13.5,64),groundMatSolid);
+  ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; root.add(ground);
+
+  const ring=tor(R,.035,'#C4D3DE',96); ring.rotation.x=Math.PI/2; ring.position.y=.02; root.add(ring);
+  centerGroup=new THREE.Group(); root.add(centerGroup);
+  propGroup=new THREE.Group(); root.add(propGroup);
+
+  buildStations(); buildProps(); resize();
+  window.addEventListener('resize',resize);
+  cv.addEventListener('pointermove',onMove); cv.addEventListener('click',onClick);
+  raycaster=new THREE.Raycaster(); pointer=new THREE.Vector2();
+  animate();
+}
+function buildStations(){
+  if(stationsRoot) root.remove(stationsRoot);
+  stationsRoot=new THREE.Group(); root.add(stationsRoot); stationGroups=[];
+  const c1=K.palet[0]||'#0E7490', c2=K.palet[1]||'#F59E0B';
+  STASIUN.forEach((st,i)=>{
+    const a=-Math.PI/2 + i/STASIUN.length*Math.PI*2;
+    const g=new THREE.Group(); g.position.set(Math.cos(a)*R,0,Math.sin(a)*R); g.rotation.y=-a+Math.PI/2;
+    const pad=cyl(1.28,1.38,.26,'#FFFFFF',32); pad.position.y=.13; g.add(pad);
+    const rim=tor(1.3,.055,i%2?c1:c2,36); rim.rotation.x=Math.PI/2; rim.position.y=.265; g.add(rim);
+    const m=modelStasiun(st.kode,c1,c2); m.position.y=.26; g.add(m);
+    const lb=label(st.pendek,'STASIUN '+(i+1)); lb.position.y=2.45; g.add(lb);
+    g.userData={stationId:i,base:g.position.y,models:m};
+    stationsRoot.add(g); stationGroups.push(g);
+    const am=-Math.PI/2 + (i+.5)/STASIUN.length*Math.PI*2;
+    const ar=con(.17,.44,'#9FB4C4');
+    ar.position.set(Math.cos(am)*R,.3,Math.sin(am)*R);
+    ar.rotation.set(Math.PI/2,0,-am-Math.PI/2);
+    ar.userData={arrow:true}; stationsRoot.add(ar);
+  });
+}
+function buildProps(){
+  while(propGroup.children.length) propGroup.remove(propGroup.children[0]);
+  while(centerGroup.children.length) centerGroup.remove(centerGroup.children[0]);
+  const disc=cyl(2.9,3.0,.14,'#FFFFFF',48); disc.position.y=.07; centerGroup.add(disc);
+  const rim=tor(2.9,.05,K.palet[1]||'#F59E0B',48); rim.rotation.x=Math.PI/2; rim.position.y=.15; centerGroup.add(rim);
+  const tg=tuguKhatulistiwa(); tg.position.y=.14; centerGroup.add(tg);
+  const nm=label(K.usaha,'UNIT USAHA'); nm.position.y=2.75; nm.scale.set(3.4,.85,1); centerGroup.add(nm);
+  const n=Math.max(1,Math.min(5,(K.props||[]).length));
+  (K.props||[]).slice(0,5).forEach((p,i)=>{
+    const g=propModel(p.bentuk,p.warna); const a=i/n*Math.PI*2+.4;
+    g.position.set(Math.cos(a)*2.15,.14,Math.sin(a)*2.15); g.rotation.y=-a; propGroup.add(g);
+  });
+}
+function resize(){
+  const s=document.getElementById('stage');
+  const w=s.clientWidth,h=s.clientHeight;
+  renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+}
+function onMove(e){
+  const r=renderer.domElement.getBoundingClientRect();
+  pointer.x=((e.clientX-r.left)/r.width)*2-1; pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  const hits=raycaster.intersectObjects(stationGroups,true);
+  let id=null;
+  if(hits.length){let o=hits[0].object; while(o&&o.userData.stationId===undefined)o=o.parent;
+    if(o) id=o.userData.stationId;}
+  hovered=id; renderer.domElement.style.cursor = id!==null?'pointer':'grab';
+}
+function onClick(){ if(hovered!==null) gotoStation(hovered); }
+let t0=performance.now();
+function animate(){
+  requestAnimationFrame(animate);
+  const t=(performance.now()-t0)/1000;
+  centerGroup.rotation.y=t*.18;
+  propGroup.rotation.y=t*.18;
+  stationGroups.forEach((g,i)=>{
+    const act = i===current, hov = i===hovered;
+    const target = act?.34:(hov?.17:0);
+    g.position.y += (target-g.position.y)*.12;
+    const sc = act?1.1:(hov?1.045:1);
+    g.scale.x += (sc-g.scale.x)*.12; g.scale.y=g.scale.x; g.scale.z=g.scale.x;
+    if(g.userData.models) g.userData.models.rotation.y = act? Math.sin(t*.7)*.22 : 0;
+  });
+  controls.update(); renderer.render(scene,camera);
+}
+
+/* =========================================================================
+   3. KONTEN PANEL
+   ========================================================================= */
+let current=0; const visited=new Set(); const done={a1:false,a2:false,a3:false,genai:false,ar:false};
+const $=id=>document.getElementById(id);
+
+function tabel(head,rows,totals){
+  let h='<table class="t"><thead><tr>'+head.map(x=>`<th class="${x[1]||''}">${x[0]}</th>`).join('')+'</tr></thead><tbody>';
+  rows.forEach(r=>{h+='<tr>'+r.map(c=>`<td class="${c[1]||''}">${c[0]}</td>`).join('')+'</tr>';});
+  if(totals) h+='<tr class="tot">'+totals.map(c=>`<td class="${c[1]||''}">${c[0]}</td>`).join('')+'</tr>';
+  return h+'</tbody></table>';
+}
+function tAccounts(nama,afterAdj){
+  const s=saldo(afterAdj); let h='';
+  nama.forEach(n=>{
+    const v=s[n]; if(!v) return;
+    const src=(afterAdj?K.transaksi.concat(K.penyesuaian):K.transaksi);
+    const dd=src.filter(t=>t.d===n), kk=src.filter(t=>t.k===n);
+    h+=`<div class="tacc"><h6>${n}</h6><div class="tgrid">
+      <div><div class="lbl">Debit</div>${dd.map(t=>`${t.tgl} · ${num(t.jumlah)}`).join('<br>')||'—'}</div>
+      <div><div class="lbl">Kredit</div>${kk.map(t=>`${t.tgl} · ${num(t.jumlah)}`).join('<br>')||'—'}</div>
+    </div><div class="sal">Saldo ${v.normal==='D'?'debit':'kredit'}: ${rp(Math.abs(v.nilai))}</div></div>`;
+  });
+  return h;
+}
+function neracaSaldoHTML(afterAdj){
+  const s=saldo(afterAdj); const rows=[]; let td=0,tk=0;
+  K.akun.forEach(a=>{const v=s[a.nama]; if(Math.abs(v.nilai)<1) return;
+    const isD = v.normal==='D'; if(isD) td+=v.nilai; else tk+=v.nilai;
+    rows.push([[a.nama],[isD?num(v.nilai):'','n'],[!isD?num(v.nilai):'','n']]);});
+  return tabel([['Nama Akun'],['Debit','n'],['Kredit','n']],rows,[['Total'],[num(td),'n'],[num(tk),'n']])
+    + `<div class="bal ${Math.abs(td-tk)<1?'ok':'no'}">${Math.abs(td-tk)<1?'✓ Seimbang':'✗ Tidak seimbang'} — total debit ${rp(td)} = total kredit ${rp(tk)}</div>`;
+}
+
+const NARASI=[
+ 'Siklus akuntansi dimulai dari bukti transaksi. Setiap peristiwa ekonomi harus didukung dokumen sumber sebelum dicatat.',
+ 'Bukti transaksi dianalisis, lalu dicatat ke jurnal umum secara kronologis dengan sisi debit dan kredit yang seimbang.',
+ 'Ayat jurnal dipindahkan ke buku besar. Setiap akun memiliki satu kartu besar yang menampung seluruh mutasinya.',
+ 'Saldo akhir setiap akun di buku besar disusun ke dalam neraca saldo untuk menguji keseimbangan debit dan kredit.',
+ 'Jurnal penyesuaian merapikan akun-akun yang belum mencerminkan keadaan sebenarnya pada akhir periode.',
+ 'Setelah penyesuaian diposting, disusun neraca saldo setelah penyesuaian sebagai dasar penyusunan laporan keuangan.',
+ 'Laporan keuangan disusun berurutan: laba rugi, perubahan ekuitas, lalu laporan posisi keuangan.',
+ 'Akun nominal ditutup ke modal agar periode berikutnya dimulai dari nol, dan siklus kembali ke awal.'
+];
+
+function render(){
+  const st=STASIUN[current]; const L=laporan();
+  $('stag').textContent=`Stasiun ${current+1} dari 8`;
+  $('stitle').textContent=st.nama;
+  $('ssub').textContent=`${K.usaha} · ${K.bidang} · ${K.periode}`;
+  let h='';
+  if(current===0){
+    h+=`<p class="lead">${NARASI[0]} Di bawah ini ${K.transaksi.length} transaksi ${K.usaha} selama ${K.periode} yang akan diolah sampai menjadi laporan keuangan.</p>`;
+    h+=tabel([['Tgl'],['Uraian Transaksi']],K.transaksi.map(t=>[[t.tgl],[t.uraian+` <b>(${rp(t.jumlah)})</b>`]]));
+    h+=`<div class="note"><b>Yang dianalisis dari tiap bukti:</b> akun apa yang terpengaruh, bertambah atau berkurang, lalu masuk sisi debit atau kredit.</div>`;
+    h+=`<div class="note" style="background:var(--brand-soft);border-left-color:var(--brand);color:#0B4A58">
+      <b>Ruang belajar ini berpijak di Pontianak.</b> Poros siklus adalah Tugu Khatulistiwa, lantainya bermotif
+      <b>corak insang</b> — tenun Melayu Pontianak yang bermakna sumber penghidupan dari sungai. Kasus, objek 3D,
+      dan kasus bentukan AI semuanya mengambil unit usaha di sekitar Sungai Kapuas, supaya angka yang Anda catat
+      adalah angka yang Anda temui sendiri di luar kelas.</div>`;
+    h+=`<h4 class="sec">Aturan Pendebitan &amp; Pengkreditan</h4>`;
+    h+=tabel([['Kelompok Akun'],['Saldo Normal','n'],['Bertambah','n']],
+      [[['Aset'],['Debit','n'],['Debit','n']],[['Liabilitas'],['Kredit','n'],['Kredit','n']],
+       [['Ekuitas'],['Kredit','n'],['Kredit','n']],[['Pendapatan'],['Kredit','n'],['Kredit','n']],
+       [['Beban'],['Debit','n'],['Debit','n']],[['Prive'],['Debit','n'],['Debit','n']]]);
+  }
+  else if(current===1){
+    h+=`<p class="lead">${NARASI[1]}</p>`;
+    h+=tabel([['Tgl'],['Akun'],['D','n'],['K','n']],
+      K.transaksi.flatMap(t=>[[[t.tgl],[`<span class="pill d">D</span> ${t.d}`],[num(t.jumlah),'n'],['','n']],
+                              [[''],[`<span class="pill k">K</span> <span style="padding-left:14px">${t.k}</span>`],['','n'],[num(t.jumlah),'n']]]),
+      [['Total'],[''],[num(K.transaksi.reduce((a,b)=>a+b.jumlah,0)),'n'],[num(K.transaksi.reduce((a,b)=>a+b.jumlah,0)),'n']]);
+    h+=`<button class="cta ${done.a1?'done':''}" data-act="a1">${done.a1?'✓ Aktivitas 1 selesai — ulangi':'▶ Aktivitas 1 · Susun Ayat Jurnal'}</button>`;
+  }
+  else if(current===2){
+    h+=`<p class="lead">${NARASI[2]} Berikut tiga akun yang paling banyak mutasinya.</p>`;
+    const freq={}; K.transaksi.forEach(t=>{freq[t.d]=(freq[t.d]||0)+1;freq[t.k]=(freq[t.k]||0)+1;});
+    const top=Object.keys(freq).sort((a,b)=>freq[b]-freq[a]).slice(0,3);
+    h+=tAccounts(top,false);
+    h+=`<button class="cta ${done.a2?'done':''}" data-act="a2">${done.a2?'✓ Aktivitas 2 selesai — ulangi':'▶ Aktivitas 2 · Posting ke Buku Besar'}</button>`;
+  }
+  else if(current===3){
+    h+=`<p class="lead">${NARASI[3]}</p>`+neracaSaldoHTML(false);
+    h+=`<div class="note">Seimbang <b>bukan berarti benar</b>. Kesalahan yang tetap seimbang: lupa mencatat, salah akun, atau nilai sama-sama salah di kedua sisi.</div>`;
+  }
+  else if(current===4){
+    h+=`<p class="lead">${NARASI[4]}</p>`;
+    K.penyesuaian.forEach((p,i)=>{
+      h+=`<h4 class="sec">Ayat ${i+1} · ${p.uraian}</h4>`;
+      if(p.hitung) h+=`<div class="calc">${p.hitung.replace(/Rp[\d.]+$/gm,m=>'<b>'+m+'</b>')}</div>`;
+      h+=tabel([['Akun'],['D','n'],['K','n']],
+        [[[`<span class="pill d">D</span> ${p.d}`],[num(p.jumlah),'n'],['','n']],
+         [[`<span class="pill k">K</span> <span style="padding-left:14px">${p.k}</span>`],['','n'],[num(p.jumlah),'n']]]);
+    });
+  }
+  else if(current===5){
+    h+=`<p class="lead">${NARASI[5]}</p>`+neracaSaldoHTML(true);
+    h+=`<div class="note">Bandingkan dengan stasiun 4: akun yang berubah hanyalah akun yang tersentuh ayat penyesuaian.</div>`;
+  }
+  else if(current===6){
+    h+=`<p class="lead">${NARASI[6]}</p>`;
+    h+=`<h4 class="sec">1. Laporan Laba Rugi</h4>`;
+    h+=tabel([['Keterangan'],['Jumlah','n']],
+      [[['<b>Pendapatan</b>'],['','n']]].concat(L.pend.map(x=>[[x.nama,'in'],[num(x.n),'n']]))
+      .concat([[['<b>Beban</b>'],['','n']]]).concat(L.beb.map(x=>[[x.nama,'in'],[`(${num(x.n)})`,'n']]))
+      .concat([[['Total beban','in'],[`(${num(L.tb)})`,'n']]]),
+      [['Laba Bersih'],[num(L.laba),'n']]);
+    h+=`<div class="calc">Pendapatan        = <b>${rp(L.tp)}</b>\nTotal beban       = <b>${rp(L.tb)}</b>\nLaba bersih       = ${num(L.tp)} − ${num(L.tb)} = <b>${rp(L.laba)}</b></div>`;
+    h+=svgBeban(L);
+    h+=`<h4 class="sec">2. Laporan Perubahan Ekuitas</h4>`;
+    h+=`<div class="calc">${L.ekNama} awal      = <b>${rp(L.modalAwal)}</b>\nDitambah laba     = <b>${rp(L.laba)}</b>\nDikurangi prive   = <b>(${rp(L.prive)})</b>\n${L.ekNama} akhir     = ${num(L.modalAwal)} + ${num(L.laba)} − ${num(L.prive)} = <b>${rp(L.modalAkhir)}</b></div>`;
+    h+=`<h4 class="sec">3. Laporan Posisi Keuangan</h4>`;
+    h+=tabel([['Keterangan'],['Jumlah','n']],
+      [[['<b>Aset</b>'],['','n']]].concat(L.aset.map(x=>[[x.nama,'in'],[num(x.n),'n']]))
+      .concat(L.kontra.map(x=>[[x.nama,'in'],[`(${num(x.n)})`,'n']]))
+      .concat([[['<b>Total Aset</b>'],[`<b>${num(L.tAset)}</b>`,'n']]])
+      .concat([[['<b>Liabilitas</b>'],['','n']]]).concat(L.liab.map(x=>[[x.nama,'in'],[num(x.n),'n']]))
+      .concat([[['<b>Ekuitas</b>'],['','n']],[[L.ekNama+' akhir','in'],[num(L.modalAkhir),'n']]]),
+      [['Total Liabilitas + Ekuitas'],[num(L.tLE),'n']]);
+    h+=`<div class="bal ${L.seimbang?'ok':'no'}">${L.seimbang?'✓':'✗'} Aset ${rp(L.tAset)} ${L.seimbang?'=':'≠'} Liabilitas + Ekuitas ${rp(L.tLE)}</div>`;
+    h+=`<button class="cta ${done.a3?'done':''}" data-act="a3">${done.a3?'✓ Aktivitas 3 selesai — ulangi':'▶ Aktivitas 3 · Petakan Akun ke Laporan'}</button>`;
+  }
+  else if(current===7){
+    h+=`<p class="lead">${NARASI[7]}</p>`;
+    const rows=[];
+    rows.push([['<span class="pill d">D</span> '+L.pend.map(p=>p.nama).join(', ')],[num(L.tp),'n'],['','n']]);
+    rows.push([['<span class="pill k">K</span> <span style="padding-left:14px">Ikhtisar Laba Rugi</span>'],['','n'],[num(L.tp),'n']]);
+    rows.push([['<span class="pill d">D</span> Ikhtisar Laba Rugi'],[num(L.tb),'n'],['','n']]);
+    rows.push([['<span class="pill k">K</span> <span style="padding-left:14px">'+L.beb.map(p=>p.nama).join(', ')+'</span>'],['','n'],[num(L.tb),'n']]);
+    rows.push([['<span class="pill d">D</span> Ikhtisar Laba Rugi'],[num(L.laba),'n'],['','n']]);
+    rows.push([['<span class="pill k">K</span> <span style="padding-left:14px">'+L.ekNama+'</span>'],['','n'],[num(L.laba),'n']]);
+    rows.push([['<span class="pill d">D</span> '+L.ekNama],[num(L.prive),'n'],['','n']]);
+    rows.push([['<span class="pill k">K</span> <span style="padding-left:14px">'+L.prNama+'</span>'],['','n'],[num(L.prive),'n']]);
+    h+=tabel([['Ayat Penutup'],['D','n'],['K','n']],rows);
+    h+=`<div class="note">Setelah penutupan, saldo akun pendapatan, beban, dan prive menjadi <b>nol</b>. Yang tersisa hanya akun riil, dan itulah saldo awal periode berikutnya — siklus kembali ke stasiun 1.</div>`;
+    h+=`<h4 class="sec">Ringkasan Capaian</h4>`;
+    h+=`<div class="sum"><div class="sbox"><div class="k">Laba Bersih</div><div class="v">${rp(L.laba)}</div></div>
+      <div class="sbox"><div class="k">Total Aset</div><div class="v">${rp(L.tAset)}</div></div>
+      <div class="sbox"><div class="k">${L.ekNama} Akhir</div><div class="v">${rp(L.modalAkhir)}</div></div>
+      <div class="sbox"><div class="k">Progres Belajar</div><div class="v">${pct()}%</div></div></div>`;
+  }
+  h+=`<button class="cta gold" data-act="tts" style="background:var(--surface2);color:var(--brand-dk);border:1px solid var(--line);box-shadow:none">🔊 Dengarkan penjelasan stasiun ini</button>`;
+  $('sbody').innerHTML=h; $('sbody').scrollTop=0;
+  $('navPrev').disabled=current===0; $('navNext').textContent = current===7?'Selesai ✓':'Berikutnya ›';
+  document.querySelectorAll('#rail .rchip').forEach((c,i)=>{
+    c.classList.toggle('act',i===current); c.classList.toggle('seen',visited.has(i));});
+  const act=document.querySelector('#rail .rchip.act'); if(act) act.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+}
+function svgBeban(L){
+  if(!L.beb.length) return '';
+  const max=Math.max(...L.beb.map(b=>b.n)); const w=330,bh=22,gap=9;
+  const h=L.beb.length*(bh+gap)+10;
+  let s=`<div class="svgwrap"><div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px">Komposisi Beban</div><svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}">`;
+  L.beb.forEach((b,i)=>{const y=i*(bh+gap)+4; const bw=Math.max(3,(b.n/max)*(w-150));
+    s+=`<text x="0" y="${y+15}" font-size="10.5" font-weight="600" fill="#5A6B82">${b.nama.replace('Beban ','')}</text>`;
+    s+=`<rect x="110" y="${y+2}" width="${bw}" height="${bh-6}" rx="4" fill="${K.palet[1]||'#F59E0B'}" opacity=".85"/>`;
+    s+=`<text x="${110+bw+6}" y="${y+15}" font-size="10" font-weight="700" fill="#0F2440">${num(b.n)}</text>`;});
+  return s+'</svg></div>';
+}
+function gotoStation(i){
+  current=Math.max(0,Math.min(7,i)); visited.add(current); render(); updateProgress();
+  if(innerWidth<=940) $('sheet').classList.add('open');
+}
+function pct(){
+  let p=visited.size*5; if(done.a1)p+=15; if(done.a2)p+=15; if(done.a3)p+=15;
+  if(done.genai)p+=8; if(done.ar)p+=7; return Math.min(100,Math.round(p));
+}
+function updateProgress(){ $('progf').style.width=pct()+'%'; }
+
+/* rail */
+STASIUN.forEach((s,i)=>{
+  const b=document.createElement('button'); b.className='rchip';
+  b.innerHTML=`<i>${i+1}</i>${s.pendek}`; b.onclick=()=>gotoStation(i);
+  $('rail').appendChild(b);
+});
+$('navPrev').onclick=()=>gotoStation(current-1);
+$('navNext').onclick=()=>{ if(current===7) ringkasan(); else gotoStation(current+1); };
+$('shead').onclick=e=>{ if(innerWidth<=940) $('sheet').classList.toggle('open'); };
+$('sbody').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const a=b.dataset.act;
+  if(a==='a1') aktivitas1(); else if(a==='a2') aktivitas2();
+  else if(a==='a3') aktivitas3(); else if(a==='tts') bicara(NARASI[current]);
+});
+
+/* =========================================================================
+   4. MODAL + AKTIVITAS
+   ========================================================================= */
+function openModal(title,sub,body,foot){
+  $('mtitle').textContent=title; $('msub').textContent=sub;
+  $('mbody').innerHTML=body; $('mfoot').innerHTML=foot||'';
+  $('modal').classList.add('on'); $('scrim').classList.add('on');
+  $('modal').querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModal);
+}
+function closeModal(){ $('modal').classList.remove('on'); $('scrim').classList.remove('on'); }
+$('mclose').onclick=closeModal; $('scrim').onclick=closeModal;
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h);
+  t._h=setTimeout(()=>t.classList.remove('on'),2800); }
+
+/* --- Aktivitas 1: susun ayat jurnal (keputusan akun + nominal) --- */
+let A1=[];
+function aktivitas1(){
+  const idx=[1,4,6].filter(i=>i<K.transaksi.length);
+  while(idx.length<3 && idx.length<K.transaksi.length) idx.push(idx.length);
+  A1=idx.map(i=>K.transaksi[i]);
+  const opts='<option value="">— pilih akun —</option>'+K.akun.map(a=>`<option>${a.nama}</option>`).join('');
+  let b=`<p class="lead" style="margin-bottom:14px">Tentukan akun yang didebit dan dikredit beserta nominalnya. Tidak ada petunjuk akun di layar — gunakan aturan saldo normal.</p>`;
+  A1.forEach((t,i)=>{
+    b+=`<div class="qcard" id="q${i}">
+      <div class="qh"><span>${i+1}</span><div>${t.tgl} — ${t.uraian}</div></div>
+      <div class="row2"><label>Debit</label><select id="d${i}">${opts}</select><input id="dn${i}" type="number" placeholder="0"></div>
+      <div class="row2"><label>Kredit</label><select id="k${i}">${opts}</select><input id="kn${i}" type="number" placeholder="0"></div>
+      <div class="fb" id="f${i}"></div>
+      <button class="minihint" data-hint="${i}">Minta petunjuk dari AI tutor</button>
+      <div class="hintbox" id="h${i}"></div></div>`;
+  });
+  openModal('Aktivitas 1 · Susun Ayat Jurnal','Setiap jawaban menuntut keputusan Anda: akun mana, di sisi mana, berapa nilainya.',b,
+    `<div class="msg" id="m1msg">Isi ketiga ayat jurnal, lalu periksa.</div>
+     <button class="btn" data-close>Tutup</button>
+     <button class="btn pri" id="cek1">Periksa Jawaban</button>`);
+  $('cek1').onclick=cek1;
+}
+$('mbody').addEventListener('click',e=>{
+  const h=e.target.closest('[data-hint]'); if(h) hint(+h.dataset.hint);
+});
+function cek1(){
+  let benar=0;
+  A1.forEach((t,i)=>{
+    const d=$('d'+i).value, k=$('k'+i).value, dn=+$('dn'+i).value, kn=+$('kn'+i).value;
+    const card=$('q'+i), fb=$('f'+i); card.classList.remove('ok','no');
+    const okAkun = d===t.d && k===t.k, okNil = dn===t.jumlah && kn===t.jumlah;
+    if(okAkun&&okNil){ card.classList.add('ok'); fb.textContent='✓ Tepat. '+t.d+' bertambah di debit, '+t.k+' di kredit.'; benar++; }
+    else{ card.classList.add('no');
+      let p=[]; if(!okAkun) p.push('pilihan akun belum tepat'); if(!okNil) p.push('nominal debit dan kredit harus sama persis dengan nilai transaksi');
+      fb.textContent='✗ Belum tepat — '+p.join('; ')+'.'; }
+  });
+  $('m1msg').innerHTML = benar===A1.length
+    ? '<span style="color:var(--ok)">✓ Semua benar. Aktivitas 1 selesai.</span>'
+    : `Benar ${benar} dari ${A1.length}. Perbaiki yang belum tepat.`;
+  if(benar===A1.length){ done.a1=true; updateProgress(); render(); toast('Aktivitas 1 selesai ✓'); }
+}
+
+/* --- Aktivitas 2: posting (manipulasi objek ke T-account) --- */
+let A2={sel:null,placed:{},items:[],targets:[]};
+function aktivitas2(){
+  const freq={}; K.transaksi.forEach(t=>{freq[t.d]=(freq[t.d]||0)+1;freq[t.k]=(freq[t.k]||0)+1;});
+  A2.targets=Object.keys(freq).sort((a,b)=>freq[b]-freq[a]).slice(0,3);
+  A2.items=[]; A2.placed={}; A2.sel=null;
+  K.transaksi.forEach((t,i)=>{
+    if(A2.targets.includes(t.d)) A2.items.push({id:'i'+i+'d',txt:`${t.tgl} · ${num(t.jumlah)}`,akun:t.d,sisi:'D'});
+    if(A2.targets.includes(t.k)) A2.items.push({id:'i'+i+'k',txt:`${t.tgl} · ${num(t.jumlah)}`,akun:t.k,sisi:'K'});
+  });
+  A2.items=A2.items.slice(0,8);
+  render2();
+}
+function render2(){
+  let b=`<p class="lead">Ketuk satu kartu mutasi, lalu ketuk kolom tujuan (akun + sisi debit/kredit) untuk memindahkannya. Ini langkah <b>posting</b>.</p>
+    <div class="chips" id="chips2"></div><div class="drops" id="drops2"></div>`;
+  openModal('Aktivitas 2 · Posting ke Buku Besar','Pindahkan setiap mutasi ke kartu akun dan sisi yang benar.',b,
+    `<div class="msg" id="m2msg">${A2.items.length} kartu menunggu diposting.</div>
+     <button class="btn" data-close>Tutup</button>
+     <button class="btn pri" id="cek2">Periksa Posting</button>`);
+  drawChips(); drawDrops(); $('cek2').onclick=cek2;
+}
+function drawChips(){
+  const c=$('chips2'); c.innerHTML='';
+  A2.items.forEach(it=>{
+    const b=document.createElement('button'); b.className='chip'+(A2.placed[it.id]?' used':'')+(A2.sel===it.id?' sel':'');
+    b.textContent=it.txt+' · '+it.akun.split(' ')[0];
+    b.onclick=()=>{A2.sel=A2.sel===it.id?null:it.id;drawChips();drawDrops();};
+    c.appendChild(b);
+  });
+  if(!A2.items.some(i=>!A2.placed[i.id])) c.innerHTML='<span style="font-size:12px;color:var(--muted);padding:4px">Semua kartu sudah ditempatkan.</span>';
+}
+function drawDrops(){
+  const d=$('drops2'); d.innerHTML='';
+  A2.targets.forEach(ak=>{
+    const el=document.createElement('div'); el.className='drop';
+    el.innerHTML=`<h6>${ak}</h6><div class="dcells">
+      <div class="dcell${A2.sel?' hot':''}" data-ak="${ak}" data-s="D"><div class="dl">Debit</div></div>
+      <div class="dcell${A2.sel?' hot':''}" data-ak="${ak}" data-s="K"><div class="dl">Kredit</div></div></div>`;
+    d.appendChild(el);
+  });
+  Object.keys(A2.placed).forEach(id=>{
+    const p=A2.placed[id], it=A2.items.find(x=>x.id===id);
+    const cell=[...d.querySelectorAll('.dcell')].find(c=>c.dataset.ak===p.akun && c.dataset.s===p.sisi);
+    if(cell){const s=document.createElement('div');s.className='item'+(p.cek?(p.ok?' good':' bad'):'');
+      s.textContent=it.txt;cell.appendChild(s);}
+  });
+  d.querySelectorAll('.dcell').forEach(c=>c.onclick=()=>{
+    if(!A2.sel) return toast('Pilih kartu mutasinya dulu');
+    A2.placed[A2.sel]={akun:c.dataset.ak,sisi:c.dataset.s}; A2.sel=null; drawChips(); drawDrops();
+    const sisa=A2.items.filter(i=>!A2.placed[i.id]).length;
+    $('m2msg').textContent = sisa? `${sisa} kartu lagi.` : 'Semua kartu ditempatkan — tekan Periksa Posting.';
+  });
+}
+function cek2(){
+  let benar=0;
+  A2.items.forEach(it=>{const p=A2.placed[it.id]; if(!p) return;
+    p.cek=true; p.ok = p.akun===it.akun && p.sisi===it.sisi; if(p.ok) benar++;});
+  drawDrops();
+  const total=A2.items.length;
+  $('m2msg').innerHTML = benar===total
+    ? '<span style="color:var(--ok)">✓ Semua posting benar.</span>'
+    : `<span style="color:var(--bad)">Benar ${benar} dari ${total}. Kartu merah salah akun atau salah sisi.</span>`;
+  if(benar===total){ done.a2=true; updateProgress(); render(); toast('Aktivitas 2 selesai ✓'); }
+}
+
+/* --- Aktivitas 3: klasifikasi akun ke laporan --- */
+let A3={sel:null,placed:{},items:[]};
+function aktivitas3(){
+  const s=saldo(true);
+  A3.items=K.akun.filter(a=>Math.abs(s[a.nama].nilai)>0).map(a=>({id:a.nama,nama:a.nama,jenis:a.jenis,
+    tujuan:(a.jenis==='pendapatan'||a.jenis==='beban')?'LR':(a.jenis==='ekuitas'||a.jenis==='prive')?'PE':'PK'}));
+  A3.placed={}; A3.sel=null;
+  openModal('Aktivitas 3 · Petakan Akun ke Laporan','Setiap akun hanya masuk ke satu laporan utama. Putuskan yang mana.',
+    `<p class="lead">Ketuk nama akun, lalu ketuk laporan tujuannya.</p>
+     <div class="chips" id="chips3"></div>
+     <div class="drops" id="drops3"></div>`,
+    `<div class="msg" id="m3msg">${A3.items.length} akun menunggu diklasifikasi.</div>
+     <button class="btn" data-close>Tutup</button>
+     <button class="btn pri" id="cek3">Periksa</button>`);
+  draw3(); $('cek3').onclick=cek3;
+}
+function draw3(){
+  const c=$('chips3'); c.innerHTML='';
+  A3.items.forEach(it=>{const b=document.createElement('button');
+    b.className='chip'+(A3.placed[it.id]?' used':'')+(A3.sel===it.id?' sel':'');
+    b.textContent=it.nama; b.onclick=()=>{A3.sel=A3.sel===it.id?null:it.id;draw3();};
+    c.appendChild(b);});
+  if(!A3.items.some(i=>!A3.placed[i.id])) c.innerHTML='<span style="font-size:12px;color:var(--muted);padding:4px">Semua akun sudah diklasifikasi.</span>';
+  const names={LR:'Laporan Laba Rugi',PE:'Laporan Perubahan Ekuitas',PK:'Laporan Posisi Keuangan'};
+  const d=$('drops3'); d.innerHTML='';
+  ['LR','PE','PK'].forEach(k=>{const el=document.createElement('div');el.className='drop';
+    el.innerHTML=`<h6>${names[k]}</h6><div class="dcells"><div class="dcell bucket${A3.sel?' hot':''}" data-b="${k}"></div></div>`;
+    d.appendChild(el);});
+  Object.keys(A3.placed).forEach(id=>{const p=A3.placed[id];
+    const cell=d.querySelector(`[data-b="${p.b}"]`);
+    if(cell){const s=document.createElement('div');s.className='item'+(p.cek?(p.ok?' good':' bad'):'');
+      s.textContent=id;cell.appendChild(s);}});
+  d.querySelectorAll('.dcell').forEach(c2=>c2.onclick=()=>{
+    if(!A3.sel) return toast('Pilih akunnya dulu');
+    A3.placed[A3.sel]={b:c2.dataset.b}; A3.sel=null; draw3();
+    const sisa=A3.items.filter(i=>!A3.placed[i.id]).length;
+    $('m3msg').textContent=sisa?`${sisa} akun lagi.`:'Semua akun diklasifikasi — tekan Periksa.';});
+}
+function cek3(){
+  let benar=0;
+  A3.items.forEach(it=>{const p=A3.placed[it.id]; if(!p) return;
+    p.cek=true; p.ok=p.b===it.tujuan; if(p.ok) benar++;});
+  draw3();
+  const L=laporan();
+  $('m3msg').innerHTML = benar===A3.items.length
+    ? `<span style="color:var(--ok)">✓ Benar semua. Aset ${rp(L.tAset)} = Liabilitas + Ekuitas ${rp(L.tLE)}.</span>`
+    : `<span style="color:var(--bad)">Benar ${benar} dari ${A3.items.length}. Ingat: akun nominal → laba rugi; modal &amp; prive → perubahan ekuitas; akun riil → posisi keuangan.</span>`;
+  if(benar===A3.items.length){ done.a3=true; updateProgress(); render(); toast('Aktivitas 3 selesai ✓'); }
+}
+function ringkasan(){
+  const L=laporan();
+  openModal('Ringkasan Belajar','Capaian Anda pada laboratorium siklus akuntansi ini.',
+    `<div class="sum">
+      <div class="sbox"><div class="k">Progres</div><div class="v">${pct()}%</div></div>
+      <div class="sbox"><div class="k">Stasiun dikunjungi</div><div class="v">${visited.size}/8</div></div>
+      <div class="sbox"><div class="k">Aktivitas tuntas</div><div class="v">${[done.a1,done.a2,done.a3].filter(Boolean).length}/3</div></div>
+      <div class="sbox"><div class="k">Kasus</div><div class="v" style="font-size:14px">${K.usaha}</div></div></div>
+     <h4 class="sec">Hasil akhir kasus</h4>
+     <div class="calc">Laba bersih       = <b>${rp(L.laba)}</b>\nTotal aset        = <b>${rp(L.tAset)}</b>\nLiabilitas+Ekuitas= <b>${rp(L.tLE)}</b>\nPersamaan dasar   = ${L.seimbang?'<b>SEIMBANG ✓</b>':'tidak seimbang'}</div>
+     <div class="note">Coba sekali lagi dengan <b>kasus usaha Anda sendiri</b> lewat tombol GenAI — seluruh objek 3D, transaksi, dan laporan akan dibentuk ulang mengikuti usaha yang Anda tulis.</div>`,
+    `<button class="btn" data-close>Tutup</button>
+     <button class="btn gold" id="toGen">Buat Kasus Saya Sendiri</button>`);
+  $('toGen').onclick=()=>{closeModal();panelGenAI();};
+}
+window.__close=closeModal;
+
+/* =========================================================================
+   5. GenAI — pembangkit kasus + objek visual 3D + tutor sokratik
+   ========================================================================= */
+let sampleFn=null, sampleTried=false;
+async function getSample(){
+  if(sampleTried) return sampleFn;
+  sampleTried=true;
+  try{ sampleFn = (window.claude && window.claude.use) ? await window.claude.use('sample') : null; }
+  catch(e){ sampleFn=null; }
+  return sampleFn;
+}
+const BENTUK=['perahu','pelampung','kardus','botol','cangkir','roda','buku','tas','layar','tanaman','karung','kerucut','bola'];
+
+function panelGenAI(){
+  openModal('GenAI · Bangun Kasus &amp; Dunia 3D Anda',
+    'AI menyusun kasus siklus akuntansi baru sekaligus objek visual 3D yang mewakili usaha Anda.',
+    `<div class="gfield"><label>Usaha yang ingin Anda jadikan kasus</label>
+      <input id="gIn" placeholder="contoh: warung kopi di Jalan Gajah Mada, Pontianak" value="">
+      <div class="gexp">
+        <button data-ex="warung kopi khas Pontianak di Jalan Gajah Mada">warung kopi</button>
+        <button data-ex="jasa laundry kiloan dekat kampus di Pontianak">laundry kiloan</button>
+        <button data-ex="usaha olahan lidah buaya di Pontianak Utara">olahan lidah buaya</button>
+        <button data-ex="penenun kain corak insang di Kampung Beting">tenun corak insang</button>
+        <button data-ex="budidaya ikan dalam keramba di tepi Sungai Kapuas">keramba Kapuas</button></div></div>
+     <div class="gfield"><label>Tingkat kesulitan</label>
+      <select id="gLvl"><option value="dasar">Dasar — nilai bulat, transaksi lugas</option>
+       <option value="menengah" selected>Menengah — ada piutang, utang, dan dibayar di muka</option>
+       <option value="lanjut">Lanjut — nilai tidak bulat, beban majemuk</option></select></div>
+     <ul class="steps" id="gSteps">
+       <li data-s="1"><span class="dot">1</span><b>Menyusun profil usaha &amp; daftar akun</b></li>
+       <li data-s="2"><span class="dot">2</span><b>Membangkitkan transaksi dan ayat penyesuaian</b></li>
+       <li data-s="3"><span class="dot">3</span><b>Memilih objek visual 3D &amp; palet warna</b></li>
+       <li data-s="4"><span class="dot">4</span><b>Validasi akuntansi oleh aplikasi (bukan oleh AI)</b></li>
+     </ul>
+     <div id="gOut"></div>`,
+    `<div class="msg" id="gMsg">Tulis usaha Anda, lalu tekan Bangkitkan.</div>
+     <button class="btn" data-close>Tutup</button>
+     <button class="btn gold" id="gGo">Bangkitkan</button>`);
+  $('mbody').querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{$('gIn').value=b.dataset.ex;});
+  $('gGo').onclick=jalankanGenAI;
+}
+function step(n,state){ const li=document.querySelector(`#gSteps [data-s="${n}"]`); if(!li) return;
+  li.classList.remove('run','fin'); if(state) li.classList.add(state); }
+
+async function jalankanGenAI(){
+  const usaha=($('gIn').value||'').trim();
+  if(usaha.length<4){ toast('Tulis dulu jenis usahanya'); return; }
+  const lvl=$('gLvl').value;
+  $('gGo').disabled=true; $('gMsg').textContent='Menghubungi model…';
+  [1,2,3,4].forEach(n=>step(n,null)); step(1,'run');
+  const s=await getSample();
+  if(!s){ $('gMsg').innerHTML='<span style="color:var(--bad)">Fitur GenAI belum aktif pada tampilan ini.</span>';
+    $('gGo').disabled=false; return; }
+  const prompt = `Anda perancang kasus Pengantar Akuntansi 1 untuk mahasiswa vokasi Indonesia.
+Buat SATU kasus siklus akuntansi satu periode bulanan untuk usaha: "${usaha}". Tingkat: ${lvl}.
+Balas HANYA JSON valid (tanpa penjelasan, tanpa pagar kode) dengan bentuk persis:
+{"usaha":"","bidang":"","kota":"","pemilik":"","periode":"Maret 2026",
+ "palet":["#rrggbb","#rrggbb","#rrggbb"],
+ "props":[{"bentuk":"","warna":"#rrggbb","label":""}],
+ "akun":[{"nama":"","jenis":""}],
+ "transaksi":[{"tgl":"1 Mar","uraian":"","d":"","k":"","jumlah":0}],
+ "penyesuaian":[{"tgl":"31 Mar","uraian":"","d":"","k":"","jumlah":0,"hitung":""}]}
+ATURAN WAJIB:
+- jenis akun hanya salah satu dari: aset, kontraAset, liabilitas, ekuitas, prive, pendapatan, beban.
+- 11 sampai 15 akun. Wajib ada: satu akun ekuitas bernama "Modal <nama pemilik>", satu akun prive bernama "Prive <nama pemilik>", akun Kas, minimal satu akun pendapatan, minimal tiga akun beban, satu akun kontraAset "Akumulasi Penyusutan ...".
+- tepat 8 transaksi, tiap transaksi hanya satu akun debit (d) dan satu akun kredit (k); jumlah bilangan bulat rupiah penuh tanpa titik.
+- transaksi ke-1 wajib setoran modal awal pemilik; salah satu transaksi wajib pengambilan prive.
+- 4 ayat penyesuaian: pemakaian beban dibayar di muka, pemakaian perlengkapan, penyusutan, dan beban terutang.
+- field "hitung" berisi uraian perhitungan lengkap bertingkat dipisah \\n, memakai angka nyata, contoh:
+  "Sewa dibayar di muka  = Rp12.000.000 untuk 12 bulan\\nTarif per bulan       = 12.000.000 ÷ 12 = Rp1.000.000\\nTerpakai (1 bulan)    = Rp1.000.000"
+- nama akun pada d dan k HARUS sama persis dengan salah satu nama pada daftar akun.
+- props: tepat 4 objek khas usaha itu; "bentuk" hanya dari daftar: ${BENTUK.join(', ')}.
+- palet: 3 warna hex yang serasi dan cukup gelap untuk terlihat di atas latar terang.
+- KONTEKS LOKAL WAJIB: tempatkan usaha di Kalimantan Barat (Pontianak dan sekitarnya). Pakai nama tempat,
+  komoditas, dan kebiasaan usaha setempat yang nyata (Sungai Kapuas, Jalan Gajah Mada, Dermaga Senghie,
+  Pasar Flamboyan, lidah buaya, karet, kopi, tenun corak insang, dan sejenisnya) pada uraian transaksi,
+  nama pemilik, serta pilihan objek visual — bukan sekadar menyebut nama kota.
+- seluruh uraian dalam Bahasa Indonesia baku.`;
+  let data=null;
+  try{
+    step(1,'fin'); step(2,'run'); $('gMsg').textContent='Model menyusun kasus…';
+    if(typeof s.json==='function') data = await s.json(prompt,{modelTier:'complex'});
+    else { const r=await s(prompt,{modelTier:'complex'});
+      data = JSON.parse(String(r.text).replace(/^[^{]*/,'').replace(/[^}]*$/,'')); }
+    step(2,'fin'); step(3,'fin'); step(4,'run');
+  }catch(err){
+    $('gMsg').innerHTML='<span style="color:var(--bad)">Gagal memanggil model. Coba lagi.</span>';
+    $('gGo').disabled=false; [1,2,3,4].forEach(n=>step(n,null)); return;
+  }
+  const v=validasi(data);
+  if(!v.ok){
+    step(4,null);
+    $('gOut').innerHTML=`<div class="note" style="background:var(--bad-soft);border-color:var(--bad);color:var(--bad)">
+      <b>Validasi aplikasi menolak keluaran AI:</b><br>${v.pesan.join('<br>')}<br>
+      Kasus lama tetap dipakai. Tekan Bangkitkan lagi.</div>`;
+    $('gMsg').innerHTML='<span style="color:var(--bad)">Keluaran tidak lolos validasi.</span>';
+    $('gGo').disabled=false; return;
+  }
+  step(4,'fin');
+  K=v.data; buildStations(); buildProps();
+  visited.clear(); visited.add(0); done.a1=done.a2=done.a3=false; done.genai=true;
+  current=0; render(); updateProgress();
+  const L=laporan();
+  $('gOut').innerHTML=`<div class="note" style="background:var(--ok-soft);border-left-color:var(--ok);color:#14532D">
+      <b>Kasus baru aktif: ${K.usaha}</b> (${K.bidang}, ${K.periode}).<br>
+      Validasi aplikasi: ${K.transaksi.length} transaksi &amp; ${K.penyesuaian.length} penyesuaian seimbang;
+      neraca saldo tertutup; laba bersih ${rp(L.laba)}; aset ${rp(L.tAset)} = liabilitas + ekuitas ${rp(L.tLE)}.</div>
+    <div class="vprops">${K.props.map(p=>`<span class="vprop"><span class="sw" style="background:${p.warna}"></span>${p.label} · ${p.bentuk}</span>`).join('')}
+      ${K.palet.map(c=>`<span class="vprop"><span class="sw" style="background:${c}"></span>${c}</span>`).join('')}</div>`;
+  $('gMsg').innerHTML='<span style="color:var(--ok)">✓ Dunia 3D dibentuk ulang.</span>';
+  $('gGo').disabled=false; toast('Kasus & objek 3D baru siap');
+}
+function validasi(d){
+  const p=[]; const JENIS=['aset','kontraAset','liabilitas','ekuitas','prive','pendapatan','beban'];
+  try{
+    if(!d||typeof d!=='object') return {ok:false,pesan:['Keluaran bukan objek JSON.']};
+    if(!Array.isArray(d.akun)||d.akun.length<8) p.push('Daftar akun kurang dari 8.');
+    if(!Array.isArray(d.transaksi)||d.transaksi.length<6) p.push('Transaksi kurang dari 6.');
+    if(!Array.isArray(d.penyesuaian)||d.penyesuaian.length<3) p.push('Ayat penyesuaian kurang dari 3.');
+    if(p.length) return {ok:false,pesan:p};
+    const nm=d.akun.map(a=>a.nama);
+    d.akun.forEach(a=>{ if(!JENIS.includes(a.jenis)) p.push(`Jenis akun tidak dikenal: ${a.nama} (${a.jenis}).`); });
+    if(!d.akun.some(a=>a.jenis==='ekuitas')) p.push('Tidak ada akun ekuitas.');
+    if(!d.akun.some(a=>a.jenis==='pendapatan')) p.push('Tidak ada akun pendapatan.');
+    d.transaksi.concat(d.penyesuaian).forEach((t,i)=>{
+      if(!nm.includes(t.d)) p.push(`Akun debit "${t.d}" tidak ada di daftar akun (ayat ${i+1}).`);
+      if(!nm.includes(t.k)) p.push(`Akun kredit "${t.k}" tidak ada di daftar akun (ayat ${i+1}).`);
+      if(!(t.jumlah>0)) p.push(`Nilai ayat ${i+1} tidak sah.`);
+      if(t.d===t.k) p.push(`Ayat ${i+1} mendebit dan mengkredit akun yang sama.`);
+    });
+    if(!Array.isArray(d.palet)||d.palet.length<3||!d.palet.every(c=>/^#[0-9a-f]{6}$/i.test(c)))
+      d.palet=['#0E7490','#F59E0B','#1F2937'];
+    if(!Array.isArray(d.props)||!d.props.length) d.props=KASUS_AWAL.props;
+    d.props=d.props.slice(0,5).map(x=>({bentuk:BENTUK.includes(x.bentuk)?x.bentuk:'kardus',
+      warna:/^#[0-9a-f]{6}$/i.test(x.warna||'')?x.warna:'#64748B',label:String(x.label||'Objek')}));
+    d.usaha=String(d.usaha||'Usaha Mahasiswa'); d.bidang=String(d.bidang||'-');
+    d.periode=String(d.periode||'Periode Berjalan'); d.kota=String(d.kota||'-'); d.pemilik=String(d.pemilik||'-');
+    if(p.length) return {ok:false,pesan:p.slice(0,5)};
+    const simpanK=K; K=d; const s=saldo(true); let td=0,tk=0;
+    Object.values(s).forEach(v=>{ if(v.normal==='D') td+=v.nilai; else tk+=v.nilai; });
+    const L=laporan(); K=simpanK;
+    if(Math.abs(td-tk)>1) return {ok:false,pesan:[`Neraca saldo tidak seimbang (${num(td)} vs ${num(tk)}).`]};
+    if(!L.seimbang) return {ok:false,pesan:['Laporan posisi keuangan tidak seimbang.']};
+    return {ok:true,data:d};
+  }catch(e){ return {ok:false,pesan:['Struktur JSON tidak sesuai.']}; }
+}
+async function hint(i){
+  const t=A1[i], hb=$('h'+i); hb.classList.add('on'); hb.textContent='AI tutor sedang menyusun petunjuk…';
+  const s=await getSample();
+  if(!s){ hb.textContent='Petunjuk AI belum aktif. Ingat: identifikasi dulu akun apa yang bertambah, lalu lihat saldo normalnya.'; return; }
+  const d=$('d'+i).value||'(kosong)', k=$('k'+i).value||'(kosong)';
+  try{
+    const r=await s(`Anda tutor Pengantar Akuntansi 1. Mahasiswa menganalisis transaksi: "${t.uraian}" senilai ${rp(t.jumlah)}.
+Jawaban sementara mahasiswa: debit ${d}, kredit ${k}.
+Daftar akun yang tersedia: ${K.akun.map(a=>a.nama).join('; ')}.
+Beri SATU petunjuk sokratik maksimal 2 kalimat dalam Bahasa Indonesia: ajukan pertanyaan penuntun tentang akun apa yang bertambah/berkurang dan saldo normalnya.
+JANGAN menyebutkan nama akun yang benar dan JANGAN menyebut nominalnya.`,{modelTier:'quick'});
+    hb.textContent=r.text||'Coba telusuri: sumber daya apa yang masuk, dan dari mana asalnya?';
+  }catch(e){ hb.textContent='Petunjuk tidak tersedia saat ini. Telusuri: apa yang diterima usaha, dan apa pengorbanannya?'; }
+}
+$('btnGen').onclick=panelGenAI;
+
+/* =========================================================================
+   6. MODE AR
+   ========================================================================= */
+let stream=null;
+function masukAR(){
+  // Frame pemutar memblokir aliran kamera langsung, maka AR dijalankan dengan
+  // tangkapan kamera belakang perangkat (markerless overlay di atas foto ruang nyata).
+  $('arFile').click();
+  setTimeout(()=>{ if(!arOn) toast('Ambil foto ruang/meja Anda untuk menempatkan siklus'); },1200);
+}
+function aktifkanAR(){
+  arOn=true; document.body.classList.add('ar');
+  ground.material=groundMatShadow; renderer.setClearAlpha(0);
+  root.scale.setScalar(.62); root.rotation.y=20*Math.PI/180;
+  camera.position.set(0,7.5,12); controls.target.set(0,1,0);
+  $('btnAR').classList.add('on'); $('tip').style.opacity='1';
+  $('tip').textContent='Atur skala & putar agar siklus duduk pada permukaan di foto Anda';
+  done.ar=true; updateProgress(); resize();
+  setTimeout(()=>{$('tip').style.opacity='0';},4500);
+}
+function keluarAR(){
+  arOn=false; document.body.classList.remove('ar');
+  ground.material=groundMatSolid; renderer.setClearAlpha(0);
+  root.scale.setScalar(1); root.rotation.y=0;
+  camera.position.set(0,9.5,14.5); controls.target.set(0,1.1,0);
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+  $('camvid').srcObject=null; $('btnAR').classList.remove('on');
+  $('tip').style.opacity='1'; $('tip').textContent='Seret untuk memutar · cubit/scroll untuk zoom · ketuk stasiun';
+  resize();
+}
+$('btnAR').onclick=()=> arOn?keluarAR():masukAR();
+$('arExit').onclick=keluarAR;
+$('arSnap').onclick=()=>$('arFile').click();
+$('arFile').onchange=e=>{
+  const f=e.target.files && e.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{ const img=$('camimg'); img.src=rd.result; img.hidden=false; $('camvid').hidden=true;
+    if(!arOn) aktifkanAR(); };
+  rd.readAsDataURL(f); e.target.value='';
+};
+$('arScale').oninput=e=>root.scale.setScalar(+e.target.value/100);
+$('arRot').oninput=e=>root.rotation.y=+e.target.value*Math.PI/180;
+
+/* =========================================================================
+   7. NARASI SUARA
+   ========================================================================= */
+let ttsNs=null, ttsTried=false, audioOn=true;
+async function getTTS(){ if(ttsTried) return ttsNs; ttsTried=true;
+  try{ ttsNs=(window.claude&&window.claude.use)? await window.claude.use('tts'):null; }catch(e){ ttsNs=null; }
+  return ttsNs; }
+async function bicara(teks){
+  if(!audioOn){ toast('Narasi sedang dimatikan'); return; }
+  const t=await getTTS();
+  if(t){ try{ await (t.speak? t.speak(teks) : t(teks)); return; }catch(e){} }
+  try{ const u=new SpeechSynthesisUtterance(teks); u.lang='id-ID'; u.rate=.97;
+    speechSynthesis.cancel(); speechSynthesis.speak(u); }
+  catch(e){ toast('Perangkat ini belum mendukung narasi suara'); }
+}
+$('btnAudio').onclick=()=>{ audioOn=!audioOn; $('btnAudio').classList.toggle('on',audioOn);
+  if(!audioOn){ try{speechSynthesis.cancel();}catch(e){} toast('Narasi dimatikan'); }
+  else { toast('Narasi dinyalakan'); bicara(NARASI[current]); } };
+$('btnAudio').classList.add('on');
+
+/* =========================================================================
+   8. START
+   ========================================================================= */
+const mulai=Date.now();
+setInterval(()=>{const d=Math.floor((Date.now()-mulai)/1000);
+  $('clock').textContent=String(Math.floor(d/60)).padStart(2,'0')+':'+String(d%60).padStart(2,'0');},1000);
+
+buildScene(); visited.add(0); render(); updateProgress();
+setTimeout(()=>{ const b=$('boot'); b.style.opacity='0'; setTimeout(()=>b.remove(),500); },700);
+setTimeout(()=>{ $('tip').style.opacity='0'; },6500);
+if(innerWidth<=940) setTimeout(()=>$('sheet').classList.add('open'),900);
+</script>
+</body>
+</html>
